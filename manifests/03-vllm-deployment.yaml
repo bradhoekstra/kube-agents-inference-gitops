@@ -63,12 +63,22 @@ spec:
         # reach about 83k (kube-agents examples/vllm-gemma), so the window sits well
         # above 32k; the tool-call parser and template let vLLM return structured
         # tool_calls, which every kube-agents turn needs.
-        # The window must not exceed what the KV cache can hold for one request: a
-        # prompt past that point is accepted and never scheduled, and the caller
-        # sees nothing until it disconnects. On 2x A100 40GB the cache holds 52,960
-        # tokens, and the window stays below that. --kv-cache-dtype=fp8_e5m2 is no
-        # way to a larger one: vLLM refuses it for this checkpoint and exits at start.
-        - --max-model-len=49152
+        # By default this vLLM build (v0.19.1.dev6) admits a new prompt only when
+        # the KV cache has free room for its full length in every layer, although
+        # the sliding-window layers keep only their window. On 2x A100 40GB that
+        # stopped a new prompt longer than about the logged "GPU KV cache size"
+        # (52,960 tokens): it was accepted and never scheduled, and the caller saw
+        # nothing until it disconnected. By the source it also holds back the
+        # requests behind it.
+        # --no-scheduler-reserve-full-isl turns that check off: the scheduler then
+        # takes room chunk by chunk, and the start-up log's "Maximum concurrency"
+        # line says how many requests of this window the cache holds. When more
+        # requests run than fit, the one admitted last is preempted and computed
+        # again, possibly more than once.
+        # --kv-cache-dtype=fp8_e5m2 is no way to a larger cache: vLLM refuses it
+        # for this checkpoint and exits at start.
+        - --max-model-len=131072
+        - --no-scheduler-reserve-full-isl
         - --max-num-seqs=32
         - --max-num-batched-tokens=8192
         - --gpu-memory-utilization=0.92
