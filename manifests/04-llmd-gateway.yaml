@@ -261,6 +261,43 @@ spec:
       headers:
       - name: X-Gateway-Model-Name
         type: Exact
+        value: gemma-4-26b-stock
+    - path:
+        type: PathPrefix
+        value: /
+      headers:
+      - name: x-model
+        type: Exact
+        value: gemma-4-26b-stock
+    backendRefs:
+    - group: inference.networking.k8s.io
+      kind: InferencePool
+      name: gemma4-26b-pool
+      port: 8000
+      weight: 100
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /gemma4-26b-stock
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /
+    backendRefs:
+    - group: inference.networking.k8s.io
+      kind: InferencePool
+      name: gemma4-26b-pool
+      port: 8000
+      weight: 100
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+      headers:
+      - name: X-Gateway-Model-Name
+        type: Exact
         value: google/gemma-4-E4B-it
     - path:
         type: PathPrefix
@@ -363,6 +400,19 @@ spec:
     group: inference.networking.k8s.io
     kind: InferencePool
     name: gemma4-e4b-pool
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: gemma4-26b-pool-timeout
+  namespace: llm-inference
+spec:
+  default:
+    timeoutSec: 1800
+  targetRef:
+    group: inference.networking.k8s.io
+    kind: InferencePool
+    name: gemma4-26b-pool
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy

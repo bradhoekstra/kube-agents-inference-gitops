@@ -11,3 +11,4 @@ resources:
 - 06-qwen3-8-27b.yaml
 - 07-glm-5-3.yaml
 - 08-gemma4-e4b.yaml
+- 09-gemma4-26b.yaml
